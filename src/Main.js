@@ -1,41 +1,53 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-// Называем компонент MainContent
 function MainContent() {
-  const queryClient = useQueryClient();
-  const { data, error, isLoading } = useQuery({
-    queryKey: ["albums"], // Ключ лучше сделать уникальным
-    queryFn: () =>
-      fetch("https://jsonplaceholder.typicode.com/albums").then((res) =>
-        res.json()
-      ),
+  const client = useQueryClient(); 
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["albums"],
+    queryFn: async () => {
+      const response = await fetch("https://jsonplaceholder.typicode.com/albums");
+      if (!response.ok) throw new Error("Ошибка при загрузке");
+      return response.json();
+    },
   });
 
-  const mutation = useMutation({
+  const { mutate } = useMutation({
     mutationFn: (newAlbum) => {
       return fetch("https://jsonplaceholder.typicode.com/albums", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newAlbum),
       });
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["albums"] });
-      alert("Альбом добавлен!");
+      client.invalidateQueries(["albums"]);
+      console.log("Альбом успешно улетел на сервер");
+      alert("Готово! Альбом добавлен");
     },
   });
 
-  if (isLoading) return <div>Загрузка альбомов...</div>;
-  if (error) return <div>Ошибка: {error.message}</div>;
+  if (isLoading) return <p> грузим данные</p>;
+  if (error) return <p>Что-то пошло не так: {error.message}</p>;
 
   return (
-    <div className="main-section" style={{ borderTop: "2px solid black", marginTop: "20px" }}>
-      <h2>Секция Альбомов (Main)</h2>
-      <button onClick={() => mutation.mutate({ title: "Новый альбом" })}>
-        Добавить альбом
+    <div >
+      <h2>Мои Альбомы</h2>
+
+      <button
+        onClick={() => mutate({ title: "Тестовый альбом" })}
+      >
+        Создать альбом
       </button>
-      {data.slice(0, 5).map((item) => (
-        <h3 key={item.id}>{item.title}</h3> 
-      ))}
+
+
+      <div>
+        {data && data.slice(0, 5).map(album => (
+          <div key={album.id} >
+            <strong>{album.title}</strong>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
